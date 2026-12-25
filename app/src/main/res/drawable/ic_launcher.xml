@@ -1,0 +1,52 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Premium Dark Background -->
+    <path
+        android:fillColor="#0B0F19"
+        android:pathData="M0,0h108v108h-108z"/>
+        
+    <!-- Outer thin ring representing the target/global balance -->
+    <path
+        android:strokeColor="#1F2937"
+        android:strokeWidth="2"
+        android:pathData="M54,54m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0"/>
+
+    <!-- Diversified segments of a donut chart representing balance (Equilibra) -->
+    <!-- Segment 1: Global Blue -->
+    <path
+        android:strokeColor="#3B82F6"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M54,22 A32,32 0 0,1 86,54"/>
+        
+    <!-- Segment 2: US Indigo -->
+    <path
+        android:strokeColor="#6366F1"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M86,54 A32,32 0 0,1 54,86"/>
+
+    <!-- Segment 3: Fixed Income Emerald -->
+    <path
+        android:strokeColor="#10B981"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M54,86 A32,32 0 0,1 22,54"/>
+
+    <!-- Segment 4: Gold/Metals Amber -->
+    <path
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M22,54 A32,32 0 0,1 42,24"/>
+
+    <!-- Center Balance/Target Emblem (A stylized star or diamond) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,44 L57,51 L64,54 L57,57 L54,64 L51,57 L44,54 L51,51 Z"/>
+        
+</vector>
