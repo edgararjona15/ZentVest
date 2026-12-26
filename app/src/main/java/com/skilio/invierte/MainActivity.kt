@@ -6023,8 +6023,12 @@ fun DataManagementDialog(
 ) {
     var rawJson by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf("export") } // export, import, reset
+    val context = LocalContext.current
+    val clipboard = remember(context) {
+        context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+    }
 
-    val jsonStateString = remember {
+    val jsonStateString = remember(profile, testAnswers, transactions, plans, currency, customAssets) {
         val root = org.json.JSONObject()
         root.put("profile", profile ?: org.json.JSONObject.NULL)
         root.put("currency", currency)
@@ -6075,6 +6079,17 @@ fun DataManagementDialog(
             o.put("price", a.price)
             o.put("annualReturn", a.annualReturn)
             o.put("description", a.description)
+            o.put("yahooSymbol", a.yahooSymbol)
+            if (a.rateHistory.isNotEmpty()) {
+                val rhArr = org.json.JSONArray()
+                a.rateHistory.forEach { rc ->
+                    rhArr.put(org.json.JSONObject().apply {
+                        put("rate", rc.rate)
+                        put("startDate", rc.startDate)
+                    })
+                }
+                o.put("rateHistory", rhArr)
+            }
             customArr.put(o)
         }
         root.put("customAssets", customArr)
@@ -6138,6 +6153,18 @@ fun DataManagementDialog(
                         "export" -> {
                             Text("Copia este JSON para guardar tus transacciones y tu perfil:", color = TextSecondary, fontSize = 12.sp)
                             Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    val clip = android.content.ClipData.newPlainText("ZenVest Backup", jsonStateString)
+                                    clipboard.setPrimaryClip(clip)
+                                    Toast.makeText(context, "JSON copiado al portapapeles", Toast.LENGTH_SHORT).show()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryIndigo),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Copiar JSON al portapapeles", fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                             OutlinedTextField(
                                 value = jsonStateString,
                                 onValueChange = {},
@@ -6156,6 +6183,22 @@ fun DataManagementDialog(
                         }
                         "import" -> {
                             Text("Pega el JSON exportado previamente para restaurar tu estado:", color = TextSecondary, fontSize = 12.sp)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    val pasted = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                                    if (pasted.isNotBlank()) {
+                                        rawJson = pasted
+                                        Toast.makeText(context, "JSON pegado (${pasted.length} caracteres)", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, "El portapapeles está vacío", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = DarkSurfaceVariant),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Pegar desde portapapeles", color = TextPrimary, fontWeight = FontWeight.Bold)
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedTextField(
                                 value = rawJson,
@@ -6210,8 +6253,13 @@ fun DataManagementDialog(
                     Button(
                         onClick = {
                             try {
-                                val root = org.json.JSONObject(rawJson)
-                                val prof = if (root.isNull("profile")) null else root.getString("profile")
+                                val cleanedJson = rawJson.trim().removePrefix("\uFEFF")
+                                if (cleanedJson.isEmpty()) {
+                                    Toast.makeText(context, "Pega primero el JSON de respaldo", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                val root = org.json.JSONObject(cleanedJson)
+                                val prof = if (root.isNull("profile")) null else root.optString("profile", null)
                                 val curr = root.optString("currency", "USD")
 
                                 val answersMap = mutableMapOf<Int, Int>()
@@ -6239,7 +6287,9 @@ fun DataManagementDialog(
                                                 price = o.getDouble("price"),
                                                 source = o.getString("source"),
                                                 broker = o.optString("broker", "Efectivo (Banco)"),
-                                                date = o.getString("date")
+                                                date = o.getString("date"),
+                                                fees = o.optDouble("fees", 0.0),
+                                                taxes = o.optDouble("taxes", 0.0)
                                             )
                                         )
                                     }
@@ -6304,8 +6354,10 @@ fun DataManagementDialog(
                                 }
 
                                 onImport(AppState(prof, answersMap, txList, plansList, curr, customList))
+                                Toast.makeText(context, "Importación exitosa (${txList.size} transacciones)", Toast.LENGTH_SHORT).show()
                             } catch (e: Exception) {
                                 e.printStackTrace()
+                                Toast.makeText(context, "Error al importar JSON: ${e.message ?: "formato inválido"}", Toast.LENGTH_LONG).show()
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
